@@ -1,0 +1,15 @@
+
+###
+GET http://localhost:4004/odata/v4/token
+
+### 
+POST http://localhost:4004/odata/v4/token/getToken
+Content-Type: application/json
+Accept: application/json
+
+{
+  "userName": "CB5DPDFXDEV",
+  "password": "Contract@01"
+}
+
+

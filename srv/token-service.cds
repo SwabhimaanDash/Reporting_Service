@@ -1,4 +1,9 @@
 
 service TokenService {
-  action getToken() returns String;
+
+  action getToken(
+    userName : String,
+    password : String
+  ) returns String;
+
 }

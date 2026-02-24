@@ -6,7 +6,13 @@ let tokenExpiryTime = null
 
 module.exports = cds.service.impl(function () {
 
-  this.on('getToken', async () => {
+  this.on('getToken', async (req) => {
+
+    const { userName, password } = req.data
+
+    if (!userName || !password) {
+      req.reject(400, 'userName and password are required')
+    }
 
     const now = Date.now()
 
@@ -14,28 +20,35 @@ module.exports = cds.service.impl(function () {
       return cachedToken
     }
 
-    const AUTH_URL = 'https://auth.company.com/oauth/token'
+    const AUTH_URL = 'https://wddfx.jnj.com/biprws/logon/long'
 
-    const body = new URLSearchParams({
-      grant_type: 'client_credentials',
-      client_id: 'YOUR_CLIENT_ID',
-      client_secret: 'YOUR_CLIENT_SECRET'
-    })
+    const payload = {
+      auth: 'secEnterprise',
+      userName,
+      password,
+      clientType: ''
+    }
 
-    const response = await axios.post(
-      AUTH_URL,
-      body.toString(),
-      {
+    let response
+    try {
+      response = await axios.post(AUTH_URL, payload, {
         headers: {
-          'Content-Type': 'application/x-www-form-urlencoded'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         }
-      }
-    )
+      })
+    } catch (err) {
+      console.error('BI Login failed:', err.response?.data || err.message)
+      req.reject(401, 'Authentication failed with BI Platform')
+    }
 
-    cachedToken = response.data.access_token
-    const expiresIn = response.data.expires_in || 3600
-    tokenExpiryTime = Date.now() + (expiresIn - 60) * 1000
+    const logonToken = response.data?.logonToken
 
-    return cachedToken
+    if (!logonToken) {
+      req.reject(500, 'No logonToken returned from BI Platform')
+    }
+
+    cachedToken = logonToken
+    return logonToken
   })
 })
